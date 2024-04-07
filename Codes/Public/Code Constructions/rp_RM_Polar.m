@@ -34,6 +34,7 @@ function rp = rp_RM_Polar(N,k,dsnr_dB)
     rp.frozen_bits_indices=frozen_bits_indices;
     rp.channel_params = channel_params;
     rp.pe = 0.5-0.5*erf(sqrt(channel_params)/2);
+    rp.rw=RM_score;
     
 end
 
