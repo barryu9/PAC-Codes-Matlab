@@ -1,5 +1,5 @@
 addpath(genpath('Codes/'))
-N = 512;
+N = 256;
 k = 128;
 crc_length = 0;
 
@@ -9,7 +9,7 @@ gen = [1 0 1 1 0 1 1];
 pac_params = pac_init(N,k,crc_length,F_N,gen);
 pc_params = pc_init(N,k,crc_length,F_N);
 dsnr_dB = 3;
-L=100000;
+L=50000;
 
 rp = rp_RM_Polar(N,k + crc_length,dsnr_dB);
 mask_i=zeros(k,3);
@@ -34,10 +34,10 @@ mask_f=mask_f(sorted_indices,:);
 info_bit_indices_to_be_replaced = mask_i(1:end,1);
 info_bit_indices_to_replace = mask_f(:,1);
 %% 先算出初始的数据
-
 opt_rp=rp;
+% opt_rp=rp_modify(rp,[91,93,102,103,106,143],[173,179,203,213,226,233]);
 tic
-[AB,min_d,Pe,Admin] = get_weight_and_PE(pc_params,rp,L,5);
+[AB,min_d,Pe,Admin] = get_weight_and_PE(pc_params,opt_rp,L,5);
 TUB_score=qfuncinv(Pe)^2;
 Pc= 1-prod(1-opt_rp.pe(opt_rp.info_bits_indices));
 CR_score=qfuncinv(Pc)^2;
