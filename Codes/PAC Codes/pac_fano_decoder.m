@@ -20,6 +20,9 @@ d_esti = zeros(k,batchsize);
 alphaq = 1;
 global operation_count_C;
 global operation_count_P;
+global operation_count_C_mb;
+global operation_count_P_mb;
+
 for batch_index = 1:batchsize
 
     c_state = zeros(conv_depth-1, 1);
@@ -414,6 +417,7 @@ for batch_index = 1:batchsize
                                                     for beta = 0:index_1 - 1
                                                         P(beta + index_1) = sign(llr(beta + 1)) * sign(llr(beta + index_1 + 1)) * min(abs(llr(beta + 1)), abs(llr(beta + index_1 + 1)));
                                                         operation_count_P=operation_count_P+1;
+                                                        operation_count_P_mb=operation_count_P_mb+1;
                                                     end
                                                     for i_layer = n - 2:-1:0
                                                         index_1 = lambda_offset(i_layer+1);
@@ -422,6 +426,7 @@ for batch_index = 1:batchsize
                                                             P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                                 sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                             operation_count_P=operation_count_P+1;
+                                                            operation_count_P_mb=operation_count_P_mb+1;
                                                         end
                                                     end
                                                 case N / 2
@@ -430,6 +435,7 @@ for batch_index = 1:batchsize
                                                         x_tmp = C(beta + index_1,1);
                                                         P(beta + index_1) = (1 - 2 * x_tmp) * llr(beta + 1) + llr(beta + 1 + index_1);
                                                         operation_count_P=operation_count_P+1;
+                                                        operation_count_P_mb=operation_count_P_mb+1;
 
                                                     end
                                                     for i_layer = n - 2:-1:0
@@ -439,6 +445,7 @@ for batch_index = 1:batchsize
                                                             P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                                 sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                             operation_count_P=operation_count_P+1;
+                                                            operation_count_P_mb=operation_count_P_mb+1;
 
                                                         end
                                                     end
@@ -449,6 +456,7 @@ for batch_index = 1:batchsize
                                                         P(beta + index_1) = (1 - 2 * C(beta + index_1, 1)) * P(beta + index_2) + ...
                                                             P(beta + index_1 + index_2);
                                                         operation_count_P=operation_count_P+1;
+                                                        operation_count_P_mb=operation_count_P_mb+1;
 
                                                     end
                                                     for i_layer = layer - 1:-1:0
@@ -459,6 +467,7 @@ for batch_index = 1:batchsize
                                                                 sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), ...
                                                                 abs(P(beta + index_1 + index_2)));
                                                             operation_count_P=operation_count_P+1;
+                                                            operation_count_P_mb=operation_count_P_mb+1;
 
                                                         end
                                                     end
@@ -478,6 +487,7 @@ for batch_index = 1:batchsize
                                                         C(beta + index_1, 2) = mod(C(beta, 1)+C(beta, 2), 2); %Left Column lazy copy
                                                         C(beta + index_2, 2) = C(beta, 2);
                                                         operation_count_C=operation_count_C+1;
+                                                        operation_count_C_mb=operation_count_C_mb+1;
 
                                                     end
                                                 end
@@ -487,6 +497,7 @@ for batch_index = 1:batchsize
                                                     C(beta + index_1, 1) = mod(C(beta, 1)+C(beta, 2), 2); %Left Column lazy copy
                                                     C(beta + index_2, 1) = C(beta, 2);
                                                     operation_count_C=operation_count_C+1;
+                                                    operation_count_C_mb=operation_count_C_mb+1;
                                                 end
                                             end
                                             %-------------------------------------------------------
@@ -502,6 +513,7 @@ for batch_index = 1:batchsize
                                                 for beta = 0:index_1 - 1
                                                     P(beta + index_1) = sign(llr(beta + 1)) * sign(llr(beta + index_1 + 1)) * min(abs(llr(beta + 1)), abs(llr(beta + index_1 + 1)));
                                                     operation_count_P=operation_count_P+1;
+                                                    operation_count_P_mb=operation_count_P_mb+1;
                                                 end
                                                 for i_layer = n - 2:-1:0
                                                     index_1 = lambda_offset(i_layer+1);
@@ -510,6 +522,7 @@ for batch_index = 1:batchsize
                                                         P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                             sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                         operation_count_P=operation_count_P+1;
+                                                        operation_count_P_mb=operation_count_P_mb+1;
                                                     end
                                                 end
                                             case N / 2
@@ -518,6 +531,7 @@ for batch_index = 1:batchsize
                                                     x_tmp = C(beta + index_1,1);
                                                     P(beta + index_1) = (1 - 2 * x_tmp) * llr(beta + 1) + llr(beta + 1 + index_1);
                                                     operation_count_P=operation_count_P+1;
+                                                    operation_count_P_mb=operation_count_P_mb+1;
 
                                                 end
                                                 for i_layer = n - 2:-1:0
@@ -527,6 +541,7 @@ for batch_index = 1:batchsize
                                                         P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                             sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                         operation_count_P=operation_count_P+1;
+                                                        operation_count_P_mb=operation_count_P_mb+1;
 
                                                     end
                                                 end
@@ -537,6 +552,7 @@ for batch_index = 1:batchsize
                                                     P(beta + index_1) = (1 - 2 * C(beta + index_1, 1)) * P(beta + index_2) + ...
                                                         P(beta + index_1 + index_2);
                                                     operation_count_P=operation_count_P+1;
+                                                    operation_count_P_mb=operation_count_P_mb+1;
 
                                                 end
                                                 for i_layer = layer - 1:-1:0
@@ -547,6 +563,7 @@ for batch_index = 1:batchsize
                                                             sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), ...
                                                             abs(P(beta + index_1 + index_2)));
                                                         operation_count_P=operation_count_P+1;
+                                                        operation_count_P_mb=operation_count_P_mb+1;
 
                                                     end
                                                 end
@@ -714,6 +731,7 @@ for batch_index = 1:batchsize
                                             for beta = 0:index_1 - 1
                                                 P(beta + index_1) = sign(llr(beta + 1)) * sign(llr(beta + index_1 + 1)) * min(abs(llr(beta + 1)), abs(llr(beta + index_1 + 1)));
                                                 operation_count_P=operation_count_P+1;
+                                                operation_count_P_mb=operation_count_P_mb+1;
                                             end
                                             for i_layer = n - 2:-1:0
                                                 index_1 = lambda_offset(i_layer+1);
@@ -722,6 +740,7 @@ for batch_index = 1:batchsize
                                                     P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                         sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                     operation_count_P=operation_count_P+1;
+                                                    operation_count_P_mb=operation_count_P_mb+1;
                                                 end
                                             end
                                         case N / 2
@@ -730,6 +749,7 @@ for batch_index = 1:batchsize
                                                 x_tmp = C(beta + index_1,1);
                                                 P(beta + index_1) = (1 - 2 * x_tmp) * llr(beta + 1) + llr(beta + 1 + index_1);
                                                 operation_count_P=operation_count_P+1;
+                                                operation_count_P_mb=operation_count_P_mb+1;
 
                                             end
                                             for i_layer = n - 2:-1:0
@@ -739,6 +759,7 @@ for batch_index = 1:batchsize
                                                     P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                         sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                     operation_count_P=operation_count_P+1;
+                                                    operation_count_P_mb=operation_count_P_mb+1;
 
                                                 end
                                             end
@@ -749,6 +770,7 @@ for batch_index = 1:batchsize
                                                 P(beta + index_1) = (1 - 2 * C(beta + index_1, 1)) * P(beta + index_2) + ...
                                                     P(beta + index_1 + index_2);
                                                 operation_count_P=operation_count_P+1;
+                                                operation_count_P_mb=operation_count_P_mb+1;
 
                                             end
                                             for i_layer = layer - 1:-1:0
@@ -759,6 +781,7 @@ for batch_index = 1:batchsize
                                                         sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), ...
                                                         abs(P(beta + index_1 + index_2)));
                                                     operation_count_P=operation_count_P+1;
+                                                    operation_count_P_mb=operation_count_P_mb+1;
 
                                                 end
                                             end
@@ -778,6 +801,7 @@ for batch_index = 1:batchsize
                                                 C(beta + index_1, 2) = mod(C(beta, 1)+C(beta, 2), 2); %Left Column lazy copy
                                                 C(beta + index_2, 2) = C(beta, 2);
                                                 operation_count_C=operation_count_C+1;
+                                                operation_count_C_mb=operation_count_C_mb+1;
 
                                             end
                                         end
@@ -787,6 +811,7 @@ for batch_index = 1:batchsize
                                             C(beta + index_1, 1) = mod(C(beta, 1)+C(beta, 2), 2); %Left Column lazy copy
                                             C(beta + index_2, 1) = C(beta, 2);
                                             operation_count_C=operation_count_C+1;
+                                            operation_count_C_mb=operation_count_C_mb+1;
                                         end
                                     end
                                     %-------------------------------------------------------
@@ -802,6 +827,7 @@ for batch_index = 1:batchsize
                                         for beta = 0:index_1 - 1
                                             P(beta + index_1) = sign(llr(beta + 1)) * sign(llr(beta + index_1 + 1)) * min(abs(llr(beta + 1)), abs(llr(beta + index_1 + 1)));
                                             operation_count_P=operation_count_P+1;
+                                            operation_count_P_mb=operation_count_P_mb+1;
                                         end
                                         for i_layer = n - 2:-1:0
                                             index_1 = lambda_offset(i_layer+1);
@@ -810,6 +836,7 @@ for batch_index = 1:batchsize
                                                 P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                     sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                 operation_count_P=operation_count_P+1;
+                                                operation_count_P_mb=operation_count_P_mb+1;
                                             end
                                         end
                                     case N / 2
@@ -818,6 +845,7 @@ for batch_index = 1:batchsize
                                             x_tmp = C(beta + index_1,1);
                                             P(beta + index_1) = (1 - 2 * x_tmp) * llr(beta + 1) + llr(beta + 1 + index_1);
                                             operation_count_P=operation_count_P+1;
+                                            operation_count_P_mb=operation_count_P_mb+1;
 
                                         end
                                         for i_layer = n - 2:-1:0
@@ -827,6 +855,7 @@ for batch_index = 1:batchsize
                                                 P(beta + index_1) = sign(P(beta + index_2)) * ...
                                                     sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), abs(P(beta + index_1 + index_2)));
                                                 operation_count_P=operation_count_P+1;
+                                                operation_count_P_mb=operation_count_P_mb+1;
 
                                             end
                                         end
@@ -837,6 +866,7 @@ for batch_index = 1:batchsize
                                             P(beta + index_1) = (1 - 2 * C(beta + index_1, 1)) * P(beta + index_2) + ...
                                                 P(beta + index_1 + index_2);
                                             operation_count_P=operation_count_P+1;
+                                            operation_count_P_mb=operation_count_P_mb+1;
 
                                         end
                                         for i_layer = layer - 1:-1:0
@@ -847,6 +877,7 @@ for batch_index = 1:batchsize
                                                     sign(P(beta + index_1 + index_2)) * min(abs(P(beta + index_2)), ...
                                                     abs(P(beta + index_1 + index_2)));
                                                 operation_count_P=operation_count_P+1;
+                                                operation_count_P_mb=operation_count_P_mb+1;
 
                                             end
                                         end
