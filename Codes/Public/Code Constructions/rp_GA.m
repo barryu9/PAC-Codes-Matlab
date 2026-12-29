@@ -4,6 +4,10 @@ function rp = rp_GA(N,k,dsnr_dB)
     
     rp = struct;
     R = k/N;
+    channel_indices = (0:N - 1)';
+    bitStr = dec2bin(channel_indices);
+    bit = abs(bitStr) - 48;
+    RM_score = sum(bit, 2);
     
     sigma = 1 / sqrt(2*R) * 10^(-dsnr_dB / 20);
     [channel_params, ~] = GA(sigma, N);
@@ -21,6 +25,7 @@ function rp = rp_GA(N,k,dsnr_dB)
     rp.frozen_bits_indices=frozen_bits_indices;
     rp.channel_params = channel_params;
     rp.pe = 0.5-0.5*erf(sqrt(channel_params)/2);
+    rp.rw = RM_score;
 
 end
 
