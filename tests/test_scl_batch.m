@@ -19,7 +19,7 @@ for crc = [0, 4, 6]
     pac = pac_init(N, K, crc, kernel, gen);
     pc = pc_init(N, K, crc, kernel);
     x = pac_encode(pac,rp,data);
-    y = PC_encode(pc,rp,data);
+    y = pc_encode(pc,rp,data);
     for list = [1 4]
         for noisy = [false true]
             if noisy
@@ -30,7 +30,7 @@ for crc = [0, 4, 6]
                 b = 30*(1-2*y);
             end
             [dec,counts] = pac_SCL_decoder(pac,rp,a,list);
-            polar = PC_SCL_decoder(pc,rp,b,list);
+            polar = pc_SCL_decoder(pc,rp,b,list);
             assert(isequal(size(dec),[K B]) && isequal(size(polar),[K B]));
             if ~noisy
                 assert(isequal(dec,data) && isequal(polar,data));
@@ -39,7 +39,7 @@ for crc = [0, 4, 6]
             for j = 1:B
                 [one,c] = pac_SCL_decoder(pac,rp,a(:,j),list);
                 assert(isequal(one,dec(:,j)));
-                assert(isequal(PC_SCL_decoder(pc,rp,b(:,j),list),polar(:,j)));
+                assert(isequal(pc_SCL_decoder(pc,rp,b(:,j),list),polar(:,j)));
                 P = P + c.P; C = C + c.C;
             end
             assert(P > 0 && C > 0 && counts.P == P && counts.C == C);
@@ -52,9 +52,9 @@ end
 ties = zeros(N, B);
 for list = [1 3 4 8]
     pac_batch = pac_SCL_decoder(pac,rp,ties,list);
-    pc_batch = PC_SCL_decoder(pc,rp,ties,list);
+    pc_batch = pc_SCL_decoder(pc,rp,ties,list);
     assert(isequal(pac_batch,repmat(pac_SCL_decoder(pac,rp,ties(:,1),list),1,B)));
-    assert(isequal(pc_batch,repmat(PC_SCL_decoder(pc,rp,ties(:,1),list),1,B)));
+    assert(isequal(pc_batch,repmat(pc_SCL_decoder(pc,rp,ties(:,1),list),1,B)));
 end
 fprintf('SCL checks passed for %d configurations with %d columns each.\n',cases,B);
 fprintf('Equal-metric checks passed for list sizes 1, 3, 4 and 8.\n');
