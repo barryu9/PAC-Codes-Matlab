@@ -1,3 +1,8 @@
 /temp
 /results
 *.asv
+
+# MATLAB and editor temporary files
+*.m~
+*.autosave
+.idea/
