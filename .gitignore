@@ -6,3 +6,17 @@
 *.m~
 *.autosave
 .idea/
+
+# Local simulation results, fitted models and MATLAB build artifacts
+*.mat
+*.mex*
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.npz
+*.h5
+*.pkl
+/weights/
+/checkpoints/

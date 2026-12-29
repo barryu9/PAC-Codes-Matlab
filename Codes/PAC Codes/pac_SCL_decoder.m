@@ -1,8 +1,9 @@
-function d_esti = pac_SCL_decoder(pac_params,rp, llr_batch, L)
-%LLR-based SCL deocoder, a single function, no other sub-functions.
-%Frequently calling sub-functions will derease the efficiency of MATLAB
-%codes.
-%const
+function [d_esti, counts] = pac_SCL_decoder(pac_params,rp, llr_batch, L)
+% Decode an N-by-B batch and return one information word per column.
+% The optional second output counts LLR updates (P) and partial-sum
+% combinations (C) over the entire batch. Copies and sorting are excluded.
+operation_count_C = 0;
+operation_count_P = 0;
 
 N = pac_params.N;
 n = log2(N);
@@ -19,8 +20,6 @@ conv_depth=pac_params.conv_depth;
 batchsize = size(llr_batch,2);
 d_esti=zeros(k,batchsize);
 
-
-
 %decoding starts
 %default: in the case of path clone, the origianl path always corresponds to bit 0, while the new path bit 1.
 for batch_index = 1:batchsize
@@ -29,7 +28,7 @@ for batch_index = 1:batchsize
     %for just fews days, you are very clever,
     P = zeros(N - 1, L); %Channel llr is public-used, so N - 1 is enough.
     C = zeros(N - 1, 2 * L); %I do not esitimate (x1, x2, ... , xN), so N - 1 is enough.
-    d = zeros(k, L); %unfrozen bits that polar codes carry, including crc bits.
+    d = zeros(k + crc_length, L); %unfrozen bits that polar codes carry, including crc bits.
     PM = zeros(L, 1); %Path metrics
     activepath = zeros(L, 1); %Indicate if the path is active. '1'→active; '0' otherwise.
     cnt_u = 1; %information bit counter
@@ -54,23 +53,8 @@ for batch_index = 1:batchsize
                     index_1 = lambda_offset(n);
                     for beta = 0:index_1 - 1
                         P(beta + index_1,l_index) = sign(llr(beta + 1)) * sign(llr(beta + index_1 + 1)) * min(abs(llr(beta + 1)), abs(llr(beta + index_1 + 1)));
-                        %             operation_count_P=operation_count_P+1;
-                    end
-                    for i_layer = n - 2:-1:0
-                        index_1 = lambda_offset(i_layer+1);
-                        index_2 = lambda_offset(i_layer+2);
-                        for beta = 0:index_1 - 1
-                            P(beta + index_1,l_index) = sign(P(beta + index_2,l_index)) * ...
-                                sign(P(beta + index_1 + index_2,l_index)) * min(abs(P(beta + index_2,l_index)), abs(P(beta + index_1 + index_2,l_index)));
-                            %                 operation_count_P=operation_count_P+1;
-                        end
-                    end
-                case N / 2
-                    index_1 = lambda_offset(n);
-                    for beta = 0:index_1 - 1
-                        x_tmp = C(beta + index_1, 2*l_index-1);
-                        P(beta + index_1,l_index) = (1 - 2 * x_tmp) * llr(beta + 1) + llr(beta + 1 + index_1);
-                        %             operation_count_P=operation_count_P+1;
+
+                        operation_count_P = operation_count_P + 1;
 
                     end
                     for i_layer = n - 2:-1:0
@@ -79,7 +63,28 @@ for batch_index = 1:batchsize
                         for beta = 0:index_1 - 1
                             P(beta + index_1,l_index) = sign(P(beta + index_2,l_index)) * ...
                                 sign(P(beta + index_1 + index_2,l_index)) * min(abs(P(beta + index_2,l_index)), abs(P(beta + index_1 + index_2,l_index)));
-                            %                 operation_count_P=operation_count_P+1;
+
+                            operation_count_P = operation_count_P + 1;
+
+                        end
+                    end
+                case N / 2
+                    index_1 = lambda_offset(n);
+                    for beta = 0:index_1 - 1
+                        x_tmp = C(beta + index_1, 2*l_index-1);
+                        P(beta + index_1,l_index) = (1 - 2 * x_tmp) * llr(beta + 1) + llr(beta + 1 + index_1);
+
+                        operation_count_P = operation_count_P + 1;
+
+                    end
+                    for i_layer = n - 2:-1:0
+                        index_1 = lambda_offset(i_layer+1);
+                        index_2 = lambda_offset(i_layer+2);
+                        for beta = 0:index_1 - 1
+                            P(beta + index_1,l_index) = sign(P(beta + index_2,l_index)) * ...
+                                sign(P(beta + index_1 + index_2,l_index)) * min(abs(P(beta + index_2,l_index)), abs(P(beta + index_1 + index_2,l_index)));
+
+                            operation_count_P = operation_count_P + 1;
 
                         end
                     end
@@ -89,7 +94,8 @@ for batch_index = 1:batchsize
                     for beta = 0:index_1 - 1
                         P(beta + index_1,l_index) = (1 - 2 * C(beta + index_1, 2*l_index-1)) * P(beta + index_2,l_index) + ...
                             P(beta + index_1 + index_2,l_index);
-                        %             operation_count_P=operation_count_P+1;
+
+                            operation_count_P = operation_count_P + 1;
 
                     end
                     for i_layer = layer - 1:-1:0
@@ -99,7 +105,8 @@ for batch_index = 1:batchsize
                             P(beta + index_1,l_index) = sign(P(beta + index_2,l_index)) * ...
                                 sign(P(beta + index_1 + index_2,l_index)) * min(abs(P(beta + index_2,l_index)), ...
                                 abs(P(beta + index_1 + index_2,l_index)));
-                            %                 operation_count_P=operation_count_P+1;
+
+                            operation_count_P = operation_count_P + 1;
 
                         end
                     end
@@ -147,14 +154,15 @@ for batch_index = 1:batchsize
                 curr_state_temp(1, l_index)=1;
             %   -----------------------------------------------------------------------
 
-
                 PM_pair(1, l_index) = PM(l_index)+abs(P(1, l_index))* (u_left(l_index)~=0.5*(1-sign(P(1, l_index))));
                 PM_pair(2, l_index) = PM(l_index)+abs(P(1, l_index))* (u_right(l_index)~=0.5*(1-sign(P(1, l_index))));
             end
             middle = min(2*sum(activepath), L);
-            PM_sort = sort(PM_pair(:));
-            PM_cv = PM_sort(middle);
-            compare = PM_pair <= PM_cv;
+            % Keep exactly the list capacity, including at ties.
+            candidates = find(repmat(logical(activepath(:).'), 2, 1));
+            [~, order] = sort(PM_pair(candidates));
+            compare = false(2, L);
+            compare(candidates(order(1:middle))) = true;
             kill_index = zeros(L, 1); %to record the index of the path that is killed
             kill_cnt = 0; %the total number of killed path
             %the above two variables consist of a stack
@@ -186,7 +194,8 @@ for batch_index = 1:batchsize
                                 for beta = index_1:2 * index_1 - 1
                                     C(beta + index_1, 2*l_index) = mod(C(beta, 2*l_index-1)+C(beta, 2*l_index), 2); %Left Column lazy copy
                                     C(beta + index_2, 2*l_index) = C(beta, 2*l_index);
-                                    %             operation_count_C=operation_count_C+1;
+
+                                    operation_count_C = operation_count_C + 1;
 
                                 end
                             end
@@ -195,7 +204,8 @@ for batch_index = 1:batchsize
                             for beta = index_1:2 * index_1 - 1
                                 C(beta + index_1, 2*l_index-1) = mod(C(beta, 2*l_index-1)+C(beta, 2*l_index), 2); %Left Column lazy copy
                                 C(beta + index_2, 2*l_index-1) = C(beta, 2*l_index);
-                                %         operation_count_C=operation_count_C+1;
+
+                                operation_count_C = operation_count_C + 1;
 
                             end
                         end
@@ -217,7 +227,8 @@ for batch_index = 1:batchsize
                                 for beta = index_1:2 * index_1 - 1
                                     C(beta + index_1, 2*l_index) = mod(C(beta, 2*l_index-1)+C(beta, 2*l_index), 2); %Left Column lazy copy
                                     C(beta + index_2, 2*l_index) = C(beta, 2*l_index);
-                                    %             operation_count_C=operation_count_C+1;
+
+                                    operation_count_C = operation_count_C + 1;
 
                                 end
                             end
@@ -226,7 +237,8 @@ for batch_index = 1:batchsize
                             for beta = index_1:2 * index_1 - 1
                                 C(beta + index_1, 2*l_index-1) = mod(C(beta, 2*l_index-1)+C(beta, 2*l_index), 2); %Left Column lazy copy
                                 C(beta + index_2, 2*l_index-1) = C(beta, 2*l_index);
-                                %         operation_count_C=operation_count_C+1;
+
+                                operation_count_C = operation_count_C + 1;
 
                             end
                         end
@@ -259,7 +271,8 @@ for batch_index = 1:batchsize
                                     C(beta + index_2, 2*l_index) = C(beta, 2*l_index);
                                     C(beta + index_1, 2*index) = mod(C(beta, 2*index-1)+C(beta, 2*index), 2); %Left Column lazy copy
                                     C(beta + index_2, 2*index) = C(beta, 2*index);
-                                    %             operation_count_C=operation_count_C+1;
+
+                                    operation_count_C = operation_count_C + 2;
 
                                 end
                             end
@@ -270,7 +283,9 @@ for batch_index = 1:batchsize
                                 C(beta + index_2, 2*l_index-1) = C(beta, 2*l_index);
                                 C(beta + index_1, 2*index-1) = mod(C(beta, 2*index-1)+C(beta, 2*index), 2); %Left Column lazy copy
                                 C(beta + index_2, 2*index-1) = C(beta, 2*index);
-                                %         operation_count_C=operation_count_C+1;
+
+                                operation_count_C = operation_count_C + 2;
+
                             end
                         end
                         %   -----------------------------------------------------------------------
@@ -312,7 +327,8 @@ for batch_index = 1:batchsize
                         for beta = index_1:2 * index_1 - 1
                             C(beta + index_1, 2*l_index) = mod(C(beta, 2*l_index-1)+C(beta, 2*l_index), 2); %Left Column lazy copy
                             C(beta + index_2, 2*l_index) = C(beta, 2*l_index);
-                            %             operation_count_C=operation_count_C+1;
+
+                            operation_count_C = operation_count_C + 1;
 
                         end
                     end
@@ -321,7 +337,9 @@ for batch_index = 1:batchsize
                     for beta = index_1:2 * index_1 - 1
                         C(beta + index_1, 2*l_index-1) = mod(C(beta, 2*l_index-1)+C(beta, 2*l_index), 2); %Left Column lazy copy
                         C(beta + index_2, 2*l_index-1) = C(beta, 2*l_index);
-                        %         operation_count_C=operation_count_C+1;
+
+                        operation_count_C = operation_count_C + 1;
+
                     end
                 end
                 %   -----------------------------------------------------------------------
@@ -337,14 +355,14 @@ for batch_index = 1:batchsize
     if (crc_length > 0)
         for l_index = 1:length(PM_active)
             path_num = path_ordered(l_index);
-            info_with_crc = d(:, path_num);
+            info_with_crc = d_active(:, path_num);
             err = sum(mod(H_crc*info_with_crc, 2));
             if err == 0
-                d_esti = d_active(1:end-crc_length, path_num);
+                d_esti(:,batch_index) = d_active(1:end-crc_length, path_num);
                 break;
             else
                 if l_index == length(PM_active)
-                    d_esti = d_active(1:end-crc_length, path_ordered(1));
+                    d_esti(:,batch_index) = d_active(1:end-crc_length, path_ordered(1));
                 end
             end
         end
@@ -352,5 +370,7 @@ for batch_index = 1:batchsize
         d_esti(:,batch_index) = d_active(1:end-crc_length, path_ordered(1));
     end
 end
+if nargout > 1
+    counts = struct('P', operation_count_P, 'C', operation_count_C);
 end
-
+end

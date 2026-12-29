@@ -25,7 +25,7 @@ for batch_index=1:batchsize
     %initialize
     P = zeros(N - 1, L); %Channel llr is public-used, so N - 1 is enough.
     C = zeros(N - 1, 2 * L); %I do not esitimate (x1, x2, ... , xN), so N - 1 is enough.
-    d = zeros(k, L); %unfrozen bits that polar codes carry, including crc bits.
+    d = zeros(k + crc_length, L); %unfrozen bits that polar codes carry, including crc bits.
     PM = zeros(L, 1); %Path metrics
     activepath = zeros(L, 1); %Indicate if the path is active. '1'→active; '0' otherwise.
     cnt_u = 1; %information bit counter
@@ -110,9 +110,11 @@ for batch_index=1:batchsize
                 PM_pair(2, l_index) = PM(l_index)+abs(P(1, l_index))* (1-t);
             end
             middle = min(2*sum(activepath), L);
-            PM_sort = sort(PM_pair(:));
-            PM_cv = PM_sort(middle);
-            compare = PM_pair <= PM_cv;
+            % Keep exactly the list capacity, including at ties.
+            candidates = find(repmat(logical(activepath(:).'), 2, 1));
+            [~, order] = sort(PM_pair(candidates));
+            compare = false(2, L);
+            compare(candidates(order(1:middle))) = true;
             kill_index = zeros(L, 1); %to record the index of the path that is killed
             kill_cnt = 0; %the total number of killed path
             %the above two variables consist of a stack
@@ -268,7 +270,7 @@ for batch_index=1:batchsize
     if (crc_length > 0)
         for l_index = 1:length(PM_active)
             path_num = path_ordered(l_index);
-            info_with_crc = d(:, path_num);
+            info_with_crc = d_active(:, path_num);
             err = sum(mod(H_crc*info_with_crc, 2));
             if err == 0
                 d_esti(:,batch_index) = d_active(1:end-crc_length, path_num);
@@ -284,6 +286,3 @@ for batch_index=1:batchsize
     end
 end
 end
-
-
-

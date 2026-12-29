@@ -1,6 +1,7 @@
 clc
 clear
-addpath(genpath('..'))
+project_root = fileparts(mfilename('fullpath'));
+addpath(genpath(fullfile(project_root, 'Codes')));
 
 N = 512;
 k = 256;
@@ -127,7 +128,9 @@ for i=1:length(snr_dB)
 
 end
 
-save(['results\PAC_',datestr(datetime('now'),'yyyy-mm-dd-HH-MM'),'.mat'])
+result_dir = fullfile(project_root, 'results');
+if ~isfolder(result_dir), mkdir(result_dir); end
+save(fullfile(result_dir, ['PAC_', datestr(datetime('now'),'yyyy-mm-dd-HH-MM-SS'), '.mat']))
 
 figure;
 semilogy(snr_dB,FER,'-o','LineWidth',1);
